@@ -97,7 +97,7 @@ Monitoring continues while notifications are off. Turning them on does not repla
 | `blocked` | The device's own Zigbee2MQTT parent bridge is unavailable or has unknown connectivity. |
 | `excluded` | The device has the selected exclusion label. |
 
-Explicit `binary_sensor` connectivity states take precedence over other values. Otherwise operational domains include sensors, lights, switches, covers, climate, cameras, media players, locks, fans, vacuums and related actuators. Buttons, updates, configuration numbers and trackers are not availability evidence. A partially unavailable device is not marked wholly offline while another operational entity is still available.
+Explicit `binary_sensor` connectivity states take precedence over other values. Otherwise operational domains include sensors, lights, switches, covers, climate, cameras, media players, locks, fans, vacuums and related actuators. Buttons, updates, configuration numbers and trackers are not availability evidence. A partially unavailable device is not marked wholly offline while another operational entity is still available. Diagnostic and configuration entities (such as battery type, battery replacement date or signal strength) are used only when a device has no other operational entity, because they often stay available while the device itself is unreachable.
 
 ## Limits
 

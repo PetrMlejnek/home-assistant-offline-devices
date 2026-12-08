@@ -47,6 +47,24 @@ class AvailabilityTests(unittest.TestCase):
         d = replace(device(), readings=(Reading("off", 0, True), Reading("22", 0)))
         self.assertEqual(engine.classify(d, 1000, 300)[0], "offline")
 
+    def test_available_diagnostics_do_not_mask_unavailable_primary(self):
+        # Battery door sensor: contact sensor gone, locally computed battery
+        # type / replacement date entities still report values.
+        d = replace(device(), readings=(
+            Reading("unavailable", 100), Reading("CR2032", 0, secondary=True),
+            Reading("2026-01-01T00:00:00+00:00", 0, secondary=True)))
+        self.assertEqual(engine.classify(d, 1000, 300), ("offline", 100))
+
+    def test_diagnostics_only_device_still_classified(self):
+        online = replace(device(), readings=(Reading("120", 0, secondary=True),))
+        offline = replace(device(), readings=(Reading("unavailable", 0, secondary=True),))
+        self.assertEqual(engine.classify(online, 1000, 300)[0], "online")
+        self.assertEqual(engine.classify(offline, 1000, 300)[0], "offline")
+
+    def test_diagnostic_connectivity_sensor_still_wins(self):
+        d = replace(device(), readings=(Reading("off", 0, True, secondary=True), Reading("22", 0)))
+        self.assertEqual(engine.classify(d, 1000, 300)[0], "offline")
+
     def test_unknown_connectivity_remains_uncertain(self):
         d = replace(device(), readings=(Reading("unknown", 0, True), Reading("off", 0, True)))
         self.assertEqual(engine.classify(d, 1000, 300)[0], "unknown")
