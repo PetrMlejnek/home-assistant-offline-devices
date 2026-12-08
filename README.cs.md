@@ -79,7 +79,7 @@ Při vypnutých upozorněních sledování běží dál. Zapnutí neposílá zp�
 | `blocked` | Vlastní nadřazená Zigbee2MQTT brána není dostupná nebo má neznámou konektivitu. |
 | `excluded` | Zařízení má štítek výjimky. |
 
-Přednost mají binární senzory třídy `connectivity`. Jinak se zkoumají senzory, světla, zásuvky, žaluzie, klimatizace, kamery, přehrávače, zámky a další provozní entity. Tlačítka, aktualizace, nastavovací čísla a trackery nejsou podkladem dostupnosti. Výpadek jedné entity neznamená výpadek celého zařízení, pokud jiná provozní entita stále funguje.
+Přednost mají binární senzory třídy `connectivity`. Jinak se zkoumají senzory, světla, zásuvky, žaluzie, klimatizace, kamery, přehrávače, zámky a další provozní entity. Tlačítka, aktualizace, nastavovací čísla a trackery nejsou podkladem dostupnosti. Výpadek jedné entity neznamená výpadek celého zařízení, pokud jiná provozní entita stále funguje. Diagnostické a konfigurační entity (např. typ baterie, datum výměny baterie nebo síla signálu) se použijí jen tehdy, když zařízení nemá žádnou jinou provozní entitu, protože často zůstávají dostupné, i když samotné zařízení nekomunikuje.
 
 - Integrace čte data Home Assistanta. Pokud zdrojová integrace drží starou hodnotu a nehlásí `unavailable`, zařízení může vypadat online. Dostupnost případně zapněte ve zdrojové integraci. Spící bateriové čidlo není označeno offline jen kvůli tomu, že dlouho nezměnilo hodnotu.
 - Potlačení podřízených výpadků vyžaduje běžnou vazbu na Zigbee2MQTT bránu v registru a její senzor konektivity. ZHA a ostatní brány používají běžná pravidla; vazby se neodhadují z názvů.

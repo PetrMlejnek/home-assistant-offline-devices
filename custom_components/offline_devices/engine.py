@@ -11,6 +11,9 @@ class Reading:
     state: str
     changed: float
     connectivity: bool = False
+    # Diagnostic/config entities (battery type, firmware, LQI...) are often
+    # computed or restored locally and stay available while the device is gone.
+    secondary: bool = False
 
 
 @dataclass(frozen=True)
@@ -39,11 +42,15 @@ def classify(device: Device, now: float, grace: int) -> tuple[str, float]:
             return "online", 0
         if any(r.state not in {"off", "unavailable"} for r in readings):
             return "unknown", 0
-    elif any(r.state not in {"unknown", "unavailable", ""} for r in readings):
-        # A light/switch being "off" is an available device.
-        return "online", 0
-    elif not readings or any(r.state != "unavailable" for r in readings):
-        return "unknown", 0
+    else:
+        # Judge by primary entities; fall back to diagnostic ones only when a
+        # device has nothing else (e.g. a router exposing just signal strength).
+        readings = tuple(r for r in readings if not r.secondary) or readings
+        if any(r.state not in {"unknown", "unavailable", ""} for r in readings):
+            # A light/switch being "off" is an available device.
+            return "online", 0
+        if not readings or any(r.state != "unavailable" for r in readings):
+            return "unknown", 0
     since = max(r.changed for r in readings)
     return ("offline" if now - since >= grace else "pending"), since
 
