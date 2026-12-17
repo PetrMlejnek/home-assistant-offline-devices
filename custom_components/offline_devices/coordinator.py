@@ -90,6 +90,7 @@ class AvailabilityCoordinator(DataUpdateCoordinator):
                     connectivity=bool(
                         entity.domain == "binary_sensor" and device_class == "connectivity"
                     ),
+                    secondary=entity.entity_category is not None,
                 ))
         bridges = {
             device.id for device in devices.devices

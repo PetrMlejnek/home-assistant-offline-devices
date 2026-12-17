@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Diagnostic and configuration entities no longer mask an unavailable device. They are used as availability evidence only when a device has no other operational entity.
+
 ## 0.1.0-beta.2
 
 - Ready-made dashboard added to the sidebar during setup, in English and Czech. Existing installations can turn it on in the options. Replaces the YAML file that had to be pasted by hand.
