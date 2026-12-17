@@ -55,6 +55,19 @@ class AvailabilityTests(unittest.TestCase):
             Reading("2026-01-01T00:00:00+00:00", 0, secondary=True)))
         self.assertEqual(engine.classify(d, 1000, 300), ("offline", 100))
 
+    def test_live_diagnostics_count_while_primary_is_unknown(self):
+        # A sensor without its first value yet is reachable, and its recovery
+        # must be reported.
+        unknown = replace(device(), readings=(
+            Reading("unknown", 900), Reading("85", 900, secondary=True)))
+        self.assertEqual(engine.classify(unknown, 1000, 300)[0], "online")
+        gone = replace(device(), readings=(
+            Reading("unavailable", 100), Reading("unavailable", 100, secondary=True)))
+        monitor = Monitor(0)
+        monitor.update([device()], 50)
+        self.assertEqual(len(monitor.update([gone], 500)["new_offline"]), 1)
+        self.assertEqual(len(monitor.update([unknown], 1000)["recovered"]), 1)
+
     def test_diagnostics_only_device_still_classified(self):
         online = replace(device(), readings=(Reading("120", 0, secondary=True),))
         offline = replace(device(), readings=(Reading("unavailable", 0, secondary=True),))

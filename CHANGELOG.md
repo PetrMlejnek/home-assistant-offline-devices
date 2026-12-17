@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Diagnostic and configuration entities no longer mask an unavailable device. They are used as availability evidence only when a device has no other operational entity.
+- Diagnostic and configuration entities no longer mask an unavailable device: they do not count once all its other operational entities are unavailable. Outages hidden until now are reported once after the update.
 
 ## 0.1.0-beta.2
 

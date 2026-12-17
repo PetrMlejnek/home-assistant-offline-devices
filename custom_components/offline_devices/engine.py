@@ -58,9 +58,12 @@ def classify(device: Device, now: float, grace: int) -> tuple[str, float]:
         if any(r.state not in {"off", "unavailable"} for r in readings):
             return "unknown", 0
     else:
-        # Judge by primary entities; fall back to diagnostic ones only when a
-        # device has nothing else (e.g. a router exposing just signal strength).
-        readings = tuple(r for r in readings if not r.secondary) or readings
+        # Diagnostic entities must not mask a device whose primary entities are
+        # all gone. They still count while a primary one is merely unknown, and
+        # for devices with nothing else (e.g. a phone exposing just its battery).
+        primary = tuple(r for r in readings if not r.secondary)
+        if primary and all(r.state == "unavailable" for r in primary):
+            readings = primary
         if any(r.state not in {"unknown", "unavailable", ""} for r in readings):
             # A light/switch being "off" is an available device.
             return "online", 0
