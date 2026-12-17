@@ -1,0 +1,197 @@
+title: Device availability
+views:
+  - title: Outages
+    path: overview
+    type: masonry
+    cards:
+      - type: markdown
+        content: |-
+          {%- set sensor = expand('sensor.offline_devices') | first | default(none) -%}
+          {%- set all = state_attr('sensor.offline_devices', 'devices') or [] -%}
+          {%- set rows = all | rejectattr('status', 'eq', 'excluded') | list -%}
+          {%- set fresh = sensor is not none and is_number(sensor.state) and as_timestamp(now()) - as_timestamp(sensor.last_reported) < 180 -%}
+          {%- set groups = dict(zigbee='Zigbee', bluetooth='Bluetooth', infrastructure='Infrastructure', other='Other / network') -%}
+
+          # Device availability
+
+          {% if not fresh %}<ha-alert alert-type="warning">The availability check has no fresh data. The values shown may be out of date.</ha-alert>{% endif %}
+          {% if state_attr('sensor.offline_devices', 'warming_up') %}<ha-alert alert-type="info">Waiting five minutes for devices to settle after startup.</ha-alert>{% endif %}
+          {% if state_attr('sensor.offline_devices', 'label_missing') %}<ha-alert alert-type="warning">The exclusion label was deleted. Select a valid label in the integration's options; notifications are paused until then.</ha-alert>{% endif %}
+
+          **🔴 {{ rows | selectattr('status', 'eq', 'offline') | list | count }} offline** &nbsp; · &nbsp; **🟢 {{ rows | selectattr('status', 'eq', 'online') | list | count }} available**
+
+          Monitored: {{ rows | count }} · excluded: {{ all | count - rows | count }}
+
+          Last check: {{ as_timestamp(sensor.last_reported) | timestamp_custom('%H:%M', true) if sensor else 'waiting for data' }}
+
+          {% if is_state('switch.offline_devices_notifications', 'on') %}🔔 Mobile notifications on{% else %}🔕 Mobile notifications off{% endif %} · [Settings](/device-availability/settings)
+
+          {% set blocked = rows | selectattr('status', 'eq', 'blocked') | list %}
+          {% if blocked %}<ha-alert alert-type="warning">{{ blocked | count }} devices cannot be checked because the Zigbee bridge is unreachable.</ha-alert>{% endif %}
+
+          ## Offline for more than {{ ((state_attr('sensor.offline_devices', 'offline_grace') or 300) / 60) | round(0) | int }} min
+
+          {% set offline = rows | selectattr('status', 'eq', 'offline') | list %}
+          {% if not offline and fresh %}<ha-alert alert-type="success">No confirmed outage.</ha-alert>{% endif %}
+          {% for r in offline %}
+
+          ### 🔴 [{{ r.name | e }}](/config/devices/device/{{ r.id }})
+
+          {{ r.area | e if r.area else 'No area' }} · {{ groups[r.group] }} · {{ r.integrations | e }}
+
+          Unavailable in HA since **{{ r.since | timestamp_custom('%b %-d, %H:%M', true) }}**
+          {% endfor %}
+          {% set pending = rows | selectattr('status', 'eq', 'pending') | list %}
+          {% if pending %}
+
+          ## 🟠 Briefly unavailable
+
+          {% for r in pending %}
+          - [{{ r.name | e }}](/config/devices/device/{{ r.id }}) · {{ r.integrations | e }} · {{ ((as_timestamp(now()) - r.since) / 60) | int }} min so far
+          {% endfor %}
+          {% endif %}
+          {% set unknown = rows | selectattr('status', 'eq', 'unknown') | list %}
+          {% if unknown %}
+
+          ## 🟡 To be checked
+
+          {% for r in unknown %}
+          - [{{ r.name | e }}](/config/devices/device/{{ r.id }}) · unknown state
+          {% endfor %}
+          {% endif %}
+      - type: markdown
+        content: |-
+          {%- set rows = (state_attr('sensor.offline_devices', 'devices') or []) | rejectattr('status', 'eq', 'excluded') | list -%}
+          {%- set groups = dict(zigbee='Zigbee', bluetooth='Bluetooth', infrastructure='Infrastructure', other='Other / network') -%}
+          {%- set label = label_name(state_attr('sensor.offline_devices', 'ignore_label')) or 'the label selected in the integration options' -%}
+
+          ## Automatic overview
+
+          {% for group in rows | groupby('group') %}**{{ groups[group.grouper] }}:** {{ group.list | count }}{% if not loop.last %} · {% endif %}{% endfor %}
+
+          New devices that report availability are added automatically. Names, areas, entities and removals follow Home Assistant.
+
+          **Updated within one minute.** An ordinary "off" state is not an outage. Devices without usable states and software services are not counted.
+
+          ### Exclusions by label
+
+          Apply **{{ label | e }}** to a device that does not have to be online all the time. Remove the label to monitor it again.
+
+          [Show exclusions](/device-availability/exclusions) · [All devices](/device-availability/all)
+
+          ### How availability is decided
+
+          A connectivity state takes precedence when the integration provides one. Otherwise at least one operational entity must be available. Short outages and unknown states are listed separately.
+
+          The result depends on what integrations report; devices outside Home Assistant do not appear here. The time since a device is unavailable may change after a restart.
+  - title: All devices
+    path: all
+    type: masonry
+    cards:
+      - type: markdown
+        show_empty: false
+        content: |-
+          {%- set group, title = 'other', 'Other / network' -%}
+          {%- set names = dict(online='🟢 Available', offline='🔴 Offline', pending='🟠 Confirming', unknown='🟡 Unknown', blocked='🟡 No bridge') -%}
+          {%- set rows = (state_attr('sensor.offline_devices', 'devices') or []) | rejectattr('status', 'eq', 'excluded') | selectattr('group', 'eq', group) | list -%}
+          {%- if rows -%}
+          ## {{ title }} · {{ rows | count }}
+
+          | Device / integration | Status |
+          | :--- | :--- |
+          {% for r in rows %}| [{{ r.name | e | replace('|', '&#124;') }}](/config/devices/device/{{ r.id }})<br><small>{{ r.area | e if r.area else 'No area' }} · {{ r.integrations | e }}</small> | {{ names[r.status] }} |
+          {% endfor %}
+          {%- endif -%}
+      - type: markdown
+        show_empty: false
+        content: |-
+          {%- set group, title = 'zigbee', 'Zigbee' -%}
+          {%- set names = dict(online='🟢 Available', offline='🔴 Offline', pending='🟠 Confirming', unknown='🟡 Unknown', blocked='🟡 No bridge') -%}
+          {%- set rows = (state_attr('sensor.offline_devices', 'devices') or []) | rejectattr('status', 'eq', 'excluded') | selectattr('group', 'eq', group) | list -%}
+          {%- if rows -%}
+          ## {{ title }} · {{ rows | count }}
+
+          | Device / integration | Status |
+          | :--- | :--- |
+          {% for r in rows %}| [{{ r.name | e | replace('|', '&#124;') }}](/config/devices/device/{{ r.id }})<br><small>{{ r.area | e if r.area else 'No area' }} · {{ r.integrations | e }}</small> | {{ names[r.status] }} |
+          {% endfor %}
+          {%- endif -%}
+      - type: markdown
+        show_empty: false
+        content: |-
+          {%- set group, title = 'bluetooth', 'Bluetooth' -%}
+          {%- set names = dict(online='🟢 Available', offline='🔴 Offline', pending='🟠 Confirming', unknown='🟡 Unknown', blocked='🟡 No bridge') -%}
+          {%- set rows = (state_attr('sensor.offline_devices', 'devices') or []) | rejectattr('status', 'eq', 'excluded') | selectattr('group', 'eq', group) | list -%}
+          {%- if rows -%}
+          ## {{ title }} · {{ rows | count }}
+
+          | Device / integration | Status |
+          | :--- | :--- |
+          {% for r in rows %}| [{{ r.name | e | replace('|', '&#124;') }}](/config/devices/device/{{ r.id }})<br><small>{{ r.area | e if r.area else 'No area' }} · {{ r.integrations | e }}</small> | {{ names[r.status] }} |
+          {% endfor %}
+          {%- endif -%}
+      - type: markdown
+        show_empty: false
+        content: |-
+          {%- set group, title = 'infrastructure', 'Infrastructure' -%}
+          {%- set names = dict(online='🟢 Available', offline='🔴 Offline', pending='🟠 Confirming', unknown='🟡 Unknown', blocked='🟡 No bridge') -%}
+          {%- set rows = (state_attr('sensor.offline_devices', 'devices') or []) | rejectattr('status', 'eq', 'excluded') | selectattr('group', 'eq', group) | list -%}
+          {%- if rows -%}
+          ## {{ title }} · {{ rows | count }}
+
+          | Device / integration | Status |
+          | :--- | :--- |
+          {% for r in rows %}| [{{ r.name | e | replace('|', '&#124;') }}](/config/devices/device/{{ r.id }})<br><small>{{ r.area | e if r.area else 'No area' }} · {{ r.integrations | e }}</small> | {{ names[r.status] }} |
+          {% endfor %}
+          {%- endif -%}
+  - title: Excluded
+    path: exclusions
+    type: masonry
+    cards:
+      - type: markdown
+        content: |-
+          {%- set rows = (state_attr('sensor.offline_devices', 'devices') or []) | selectattr('status', 'eq', 'excluded') | list -%}
+          {%- set label = label_name(state_attr('sensor.offline_devices', 'ignore_label')) or 'Label missing' -%}
+
+          ## {{ label | e }} · {{ rows | count }}
+
+          These devices have the **{{ label | e }}** label. They do not count as outages and do not send mobile notifications.
+
+          {% for r in rows %}
+          - [{{ r.name | e }}](/config/devices/device/{{ r.id }}) · {{ r.area | e if r.area else 'No area' }}
+          {% else %}
+          No excluded devices.
+          {% endfor %}
+
+          The list follows the label on each device.
+  - title: Settings
+    path: settings
+    type: masonry
+    cards:
+      - type: entities
+        title: Mobile notifications
+        show_header_toggle: false
+        entities:
+          - entity: switch.offline_devices_notifications
+            name: Mobile notifications
+      - type: markdown
+        content: |-
+          {%- set label = label_name(state_attr('sensor.offline_devices', 'ignore_label')) or 'selected in the integration options' -%}
+
+          ## How notifications work
+
+          The switch covers **all monitored devices**. This overview keeps working while it is off.
+
+          Set up the recipient once: [import the notification blueprint](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FPetrMlejnek%2Fhome-assistant-offline-devices%2Fblob%2Fmain%2Fblueprints%2Favailability_notifications.yaml) and create an automation for your phone from it.
+
+          You get one message for a confirmed outage and one when the device is back. Changes found at the same time are combined.
+
+          Turning notifications on does not replay old outages. Renaming or removing a device and changing an exclusion do not send a message.
+
+          ## Managing exclusions
+
+          Open a device in **Settings → Devices & services → Devices** and apply the **{{ label | e }}** label. You can also select several devices in the list at once.
+
+          Remove the label to resume monitoring. The change shows up within one minute.
+
+          [Go to devices](/config/devices/dashboard) · [Manage labels](/config/labels)

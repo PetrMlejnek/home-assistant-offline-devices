@@ -1,0 +1,197 @@
+title: Stav domácnosti
+views:
+  - title: Výpadky
+    path: overview
+    type: masonry
+    cards:
+      - type: markdown
+        content: |-
+          {%- set sensor = expand('sensor.offline_devices') | first | default(none) -%}
+          {%- set all = state_attr('sensor.offline_devices', 'devices') or [] -%}
+          {%- set rows = all | rejectattr('status', 'eq', 'excluded') | list -%}
+          {%- set fresh = sensor is not none and is_number(sensor.state) and as_timestamp(now()) - as_timestamp(sensor.last_reported) < 180 -%}
+          {%- set groups = dict(zigbee='Zigbee', bluetooth='Bluetooth', infrastructure='Infrastruktura', other='Ostatní / síť') -%}
+
+          # Dostupnost domácnosti
+
+          {% if not fresh %}<ha-alert alert-type="warning">Kontrola dostupnosti nemá čerstvá data. Zobrazené údaje mohou být neaktuální.</ha-alert>{% endif %}
+          {% if state_attr('sensor.offline_devices', 'warming_up') %}<ha-alert alert-type="info">Po startu se pět minut čeká na ustálení zařízení.</ha-alert>{% endif %}
+          {% if state_attr('sensor.offline_devices', 'label_missing') %}<ha-alert alert-type="warning">Štítek pro výjimky byl smazán. Vyberte platný štítek v nastavení integrace, do té doby jsou upozornění pozastavená.</ha-alert>{% endif %}
+
+          **🔴 {{ rows | selectattr('status', 'eq', 'offline') | list | count }} offline** &nbsp; · &nbsp; **🟢 {{ rows | selectattr('status', 'eq', 'online') | list | count }} dostupných**
+
+          Sledováno: {{ rows | count }} · vynecháno: {{ all | count - rows | count }}
+
+          Poslední kontrola: {{ as_timestamp(sensor.last_reported) | timestamp_custom('%H:%M', true) if sensor else 'čekám na data' }}
+
+          {% if is_state('switch.offline_devices_notifications', 'on') %}🔔 Mobilní upozornění zapnutá{% else %}🔕 Mobilní upozornění vypnutá{% endif %} · [Nastavení](/device-availability/settings)
+
+          {% set blocked = rows | selectattr('status', 'eq', 'blocked') | list %}
+          {% if blocked %}<ha-alert alert-type="warning">Dostupnost {{ blocked | count }} zařízení nelze ověřit kvůli spojení se Zigbee bránou.</ha-alert>{% endif %}
+
+          ## Offline déle než {{ ((state_attr('sensor.offline_devices', 'offline_grace') or 300) / 60) | round(0) | int }} min
+
+          {% set offline = rows | selectattr('status', 'eq', 'offline') | list %}
+          {% if not offline and fresh %}<ha-alert alert-type="success">Žádný potvrzený výpadek.</ha-alert>{% endif %}
+          {% for r in offline %}
+
+          ### 🔴 [{{ r.name | e }}](/config/devices/device/{{ r.id }})
+
+          {{ r.area | e if r.area else 'Bez přiřazené oblasti' }} · {{ groups[r.group] }} · {{ r.integrations | e }}
+
+          Nedostupné v HA od **{{ r.since | timestamp_custom('%d. %m. %H:%M', true) }}**
+          {% endfor %}
+          {% set pending = rows | selectattr('status', 'eq', 'pending') | list %}
+          {% if pending %}
+
+          ## 🟠 Krátká nedostupnost
+
+          {% for r in pending %}
+          - [{{ r.name | e }}](/config/devices/device/{{ r.id }}) · {{ r.integrations | e }} · zatím {{ ((as_timestamp(now()) - r.since) / 60) | int }} min
+          {% endfor %}
+          {% endif %}
+          {% set unknown = rows | selectattr('status', 'eq', 'unknown') | list %}
+          {% if unknown %}
+
+          ## 🟡 K ověření
+
+          {% for r in unknown %}
+          - [{{ r.name | e }}](/config/devices/device/{{ r.id }}) · neznámý stav
+          {% endfor %}
+          {% endif %}
+      - type: markdown
+        content: |-
+          {%- set rows = (state_attr('sensor.offline_devices', 'devices') or []) | rejectattr('status', 'eq', 'excluded') | list -%}
+          {%- set groups = dict(zigbee='Zigbee', bluetooth='Bluetooth', infrastructure='Infrastruktura', other='Ostatní / síť') -%}
+          {%- set label = label_name(state_attr('sensor.offline_devices', 'ignore_label')) or 'štítek zvolený v nastavení integrace' -%}
+
+          ## Automatický přehled
+
+          {% for group in rows | groupby('group') %}**{{ groups[group.grouper] }}:** {{ group.list | count }}{% if not loop.last %} · {% endif %}{% endfor %}
+
+          Nová zařízení s údaji o dostupnosti se přidávají automaticky. Názvy, oblasti, entity i odstranění zařízení se promítají z Home Assistanta.
+
+          **Obnova nejpozději do jedné minuty.** Běžný stav „vypnuto“ neznamená výpadek. Zařízení bez použitelných stavů a softwarové služby se do počtu nezahrnují.
+
+          ### Výjimky přes štítek
+
+          Zařízení, které nemusí být trvale online, označte **{{ label | e }}**. Odebráním štítku ho vrátíte do hlídání.
+
+          [Zobrazit výjimky](/device-availability/exclusions) · [Všechna sledovaná](/device-availability/all)
+
+          ### Jak se vyhodnocuje dostupnost
+
+          Přednost má údaj o spojení, pokud ho integrace poskytuje. Jinak musí být dostupný alespoň jeden provozní údaj zařízení. Krátké výpadky a neznámé stavy se zobrazují zvlášť.
+
+          Výsledek závisí na údajích integrací; nepřipojená zařízení mimo Home Assistant se zde neobjeví. Čas nedostupnosti v HA se po restartu může změnit.
+  - title: Všechna sledovaná
+    path: all
+    type: masonry
+    cards:
+      - type: markdown
+        show_empty: false
+        content: |-
+          {%- set group, title = 'other', 'Ostatní / síť' -%}
+          {%- set names = dict(online='🟢 Dostupné', offline='🔴 Offline', pending='🟠 Ověřuje se', unknown='🟡 Neznámé', blocked='🟡 Bez brány') -%}
+          {%- set rows = (state_attr('sensor.offline_devices', 'devices') or []) | rejectattr('status', 'eq', 'excluded') | selectattr('group', 'eq', group) | list -%}
+          {%- if rows -%}
+          ## {{ title }} · {{ rows | count }}
+
+          | Zařízení / integrace | Stav |
+          | :--- | :--- |
+          {% for r in rows %}| [{{ r.name | e | replace('|', '&#124;') }}](/config/devices/device/{{ r.id }})<br><small>{{ r.area | e if r.area else 'Bez přiřazené oblasti' }} · {{ r.integrations | e }}</small> | {{ names[r.status] }} |
+          {% endfor %}
+          {%- endif -%}
+      - type: markdown
+        show_empty: false
+        content: |-
+          {%- set group, title = 'zigbee', 'Zigbee' -%}
+          {%- set names = dict(online='🟢 Dostupné', offline='🔴 Offline', pending='🟠 Ověřuje se', unknown='🟡 Neznámé', blocked='🟡 Bez brány') -%}
+          {%- set rows = (state_attr('sensor.offline_devices', 'devices') or []) | rejectattr('status', 'eq', 'excluded') | selectattr('group', 'eq', group) | list -%}
+          {%- if rows -%}
+          ## {{ title }} · {{ rows | count }}
+
+          | Zařízení / integrace | Stav |
+          | :--- | :--- |
+          {% for r in rows %}| [{{ r.name | e | replace('|', '&#124;') }}](/config/devices/device/{{ r.id }})<br><small>{{ r.area | e if r.area else 'Bez přiřazené oblasti' }} · {{ r.integrations | e }}</small> | {{ names[r.status] }} |
+          {% endfor %}
+          {%- endif -%}
+      - type: markdown
+        show_empty: false
+        content: |-
+          {%- set group, title = 'bluetooth', 'Bluetooth' -%}
+          {%- set names = dict(online='🟢 Dostupné', offline='🔴 Offline', pending='🟠 Ověřuje se', unknown='🟡 Neznámé', blocked='🟡 Bez brány') -%}
+          {%- set rows = (state_attr('sensor.offline_devices', 'devices') or []) | rejectattr('status', 'eq', 'excluded') | selectattr('group', 'eq', group) | list -%}
+          {%- if rows -%}
+          ## {{ title }} · {{ rows | count }}
+
+          | Zařízení / integrace | Stav |
+          | :--- | :--- |
+          {% for r in rows %}| [{{ r.name | e | replace('|', '&#124;') }}](/config/devices/device/{{ r.id }})<br><small>{{ r.area | e if r.area else 'Bez přiřazené oblasti' }} · {{ r.integrations | e }}</small> | {{ names[r.status] }} |
+          {% endfor %}
+          {%- endif -%}
+      - type: markdown
+        show_empty: false
+        content: |-
+          {%- set group, title = 'infrastructure', 'Infrastruktura' -%}
+          {%- set names = dict(online='🟢 Dostupné', offline='🔴 Offline', pending='🟠 Ověřuje se', unknown='🟡 Neznámé', blocked='🟡 Bez brány') -%}
+          {%- set rows = (state_attr('sensor.offline_devices', 'devices') or []) | rejectattr('status', 'eq', 'excluded') | selectattr('group', 'eq', group) | list -%}
+          {%- if rows -%}
+          ## {{ title }} · {{ rows | count }}
+
+          | Zařízení / integrace | Stav |
+          | :--- | :--- |
+          {% for r in rows %}| [{{ r.name | e | replace('|', '&#124;') }}](/config/devices/device/{{ r.id }})<br><small>{{ r.area | e if r.area else 'Bez přiřazené oblasti' }} · {{ r.integrations | e }}</small> | {{ names[r.status] }} |
+          {% endfor %}
+          {%- endif -%}
+  - title: Vynechaná
+    path: exclusions
+    type: masonry
+    cards:
+      - type: markdown
+        content: |-
+          {%- set rows = (state_attr('sensor.offline_devices', 'devices') or []) | selectattr('status', 'eq', 'excluded') | list -%}
+          {%- set label = label_name(state_attr('sensor.offline_devices', 'ignore_label')) or 'Štítek chybí' -%}
+
+          ## {{ label | e }} · {{ rows | count }}
+
+          Tato zařízení mají štítek **{{ label | e }}** a nepočítají se mezi výpadky ani neposílají mobilní upozornění.
+
+          {% for r in rows %}
+          - [{{ r.name | e }}](/config/devices/device/{{ r.id }}) · {{ r.area | e if r.area else 'Bez přiřazené oblasti' }}
+          {% else %}
+          Žádná výjimka.
+          {% endfor %}
+
+          Seznam se automaticky řídí štítkem na zařízení.
+  - title: Nastavení
+    path: settings
+    type: masonry
+    cards:
+      - type: entities
+        title: Mobilní upozornění
+        show_header_toggle: false
+        entities:
+          - entity: switch.offline_devices_notifications
+            name: Upozornění na mobil
+      - type: markdown
+        content: |-
+          {%- set label = label_name(state_attr('sensor.offline_devices', 'ignore_label')) or 'zvolený v nastavení integrace' -%}
+
+          ## Jak ovládat upozornění
+
+          Přepínač platí pro **všechna sledovaná zařízení**. Při vypnutí přehled dál funguje.
+
+          Příjemce se nastavuje jednou: [importujte šablonu upozornění](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FPetrMlejnek%2Fhome-assistant-offline-devices%2Fblob%2Fmain%2Fblueprints%2Favailability_notifications.yaml) a vytvořte z ní automatizaci pro svůj telefon.
+
+          Při potvrzeném výpadku přijde jedna zpráva, po obnovení spojení jedna zpráva o návratu. Více souběžných změn se slučuje do společné zprávy.
+
+          Zapnutí neposílá zpětně staré výpadky. Přejmenování, odstranění zařízení a přidání či odebrání výjimky nejsou důvodem k oznámení.
+
+          ## Správa výjimek
+
+          V **Nastavení → Zařízení a služby → Zařízení** otevřete zařízení a přiřaďte mu štítek **{{ label | e }}**. Štítek lze přiřadit i hromadným výběrem v seznamu zařízení.
+
+          Odebráním štítku hlídání znovu zapnete. Změna se projeví nejpozději do jedné minuty.
+
+          [Přejít na zařízení](/config/devices/dashboard) · [Správa štítků](/config/labels)

@@ -7,11 +7,20 @@
         "description": "Monitor devices registered in Home Assistant. Select a label for exceptions, or leave it empty to create 'Do not monitor availability'. Notifications start disabled.",
         "data": {
           "ignore_label": "Exclusion label",
-          "offline_grace": "Confirm an outage after (seconds)"
+          "offline_grace": "Confirm an outage after (seconds)",
+          "dashboard": "Add the dashboard to the sidebar"
+        },
+        "data_description": {
+          "dashboard": "A ready-made overview of outages, all devices and exclusions. You can edit it, or turn it off later in the options."
         }
       }
     },
-    "abort": {"already_configured": "Only one availability monitor is needed."}
+    "error": {
+      "dashboard_exists": "A dashboard with the address /device-availability already exists. Delete it or change its address first, or leave this option off."
+    },
+    "abort": {
+      "already_configured": "Only one availability monitor is needed."
+    }
   },
   "options": {
     "step": {
@@ -20,13 +29,28 @@
         "description": "Apply the exclusion label to devices that are intentionally offline. Changes reload the monitor and start a five-minute settling period.",
         "data": {
           "ignore_label": "Exclusion label",
-          "offline_grace": "Confirm an outage after (seconds)"
+          "offline_grace": "Confirm an outage after (seconds)",
+          "dashboard": "Add the dashboard to the sidebar"
+        },
+        "data_description": {
+          "dashboard": "A ready-made overview of outages, all devices and exclusions. You can edit it, or turn it off later in the options."
         }
       }
+    },
+    "error": {
+      "dashboard_exists": "A dashboard with the address /device-availability already exists. Delete it or change its address first, or leave this option off."
     }
   },
   "entity": {
-    "sensor": {"offline_count": {"name": "Offline devices"}},
-    "switch": {"notifications": {"name": "Availability notifications"}}
+    "sensor": {
+      "offline_count": {
+        "name": "Offline devices"
+      }
+    },
+    "switch": {
+      "notifications": {
+        "name": "Availability notifications"
+      }
+    }
   }
 }

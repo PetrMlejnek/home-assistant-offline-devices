@@ -1,6 +1,7 @@
 {
   "domain": "offline_devices",
   "name": "Online / Offline Devices",
+  "after_dependencies": ["frontend", "lovelace"],
   "codeowners": ["@PetrMlejnek"],
   "config_flow": true,
   "documentation": "https://github.com/PetrMlejnek/home-assistant-offline-devices",
@@ -8,5 +9,5 @@
   "iot_class": "calculated",
   "issue_tracker": "https://github.com/PetrMlejnek/home-assistant-offline-devices/issues",
   "requirements": [],
-  "version": "0.1.0-beta.1"
+  "version": "0.1.0-beta.2"
 }

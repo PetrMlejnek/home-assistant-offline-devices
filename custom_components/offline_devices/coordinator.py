@@ -16,7 +16,7 @@ from .const import (
     CONF_GRACE, CONF_IGNORE_LABEL, DEFAULT_GRACE, DOMAIN, EVENT_CHANGED,
     OPERATIONAL_DOMAINS, STARTUP_GRACE,
 )
-from .engine import Device, Monitor, Reading, notification_payload
+from .engine import Device, Monitor, Reading, device_group, notification_payload
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -91,27 +91,32 @@ class AvailabilityCoordinator(DataUpdateCoordinator):
                         entity.domain == "binary_sensor" and device_class == "connectivity"
                     ),
                 ))
+        bridges = {
+            device.id for device in devices.devices
+            if device.manufacturer == "Zigbee2MQTT" and device.model == "Bridge"
+        }
         result = []
-        for device in devices.devices.values():
+        for device in devices.devices:
             excluded = self.ignore_label in device.labels
             readings = tuple(by_device[device.id])
-            bridge = device.manufacturer == "Zigbee2MQTT" and device.model == "Bridge"
+            bridge = device.id in bridges
             if not excluded and (
                 device.disabled_by is not None
                 or (device.entry_type == dr.DeviceEntryType.SERVICE and not bridge)
                 or not readings
             ):
                 continue
-            integrations = sorted({
-                entry.domain for entry_id in device.config_entries
-                if (entry := self.hass.config_entries.async_get_entry(entry_id)) is not None
-            })
+            owner = self.hass.config_entries.async_get_entry(device.config_entry_id)
+            integrations = [owner.domain] if owner else []
             area = areas.async_get_area(device.area_id) if device.area_id else None
             result.append(Device(
                 id=device.id, name=device.name_by_user or device.name or device.id,
                 area=area.name if area else "", integrations=tuple(integrations),
                 readings=readings, parent=device.via_device_id, excluded=excluded,
                 bridge=bridge and "mqtt" in integrations,
+                group=device_group(
+                    integrations, {kind for kind, _ in device.connections},
+                    bridge, device.via_device_id in bridges),
             ))
         return result
 

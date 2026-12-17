@@ -164,5 +164,15 @@ class AvailabilityTests(unittest.TestCase):
         self.assertEqual(len(payload["recovered"]), 1)
 
 
+    def test_device_groups(self):
+        group = engine.device_group
+        self.assertEqual(group(["mqtt"], set(), True, False), "infrastructure")
+        self.assertEqual(group(["mqtt"], set(), False, True), "zigbee")
+        self.assertEqual(group(["zha"], {"zigbee"}, False, False), "zigbee")
+        self.assertEqual(group(["xiaomi_ble"], {"bluetooth"}, False, False), "bluetooth")
+        self.assertEqual(group(["shelly"], {"mac", "bluetooth"}, False, False), "other")
+        self.assertEqual(group(["mqtt"], set(), False, False), "other")
+
+
 if __name__ == "__main__":
     unittest.main()

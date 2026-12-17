@@ -7,11 +7,20 @@
         "description": "Sleduje zařízení registrovaná v Home Assistantu. Zvolte štítek pro výjimky, nebo nechte pole prázdné a vytvoří se 'Do not monitor availability'. Upozornění jsou zpočátku vypnutá.",
         "data": {
           "ignore_label": "Štítek pro výjimky",
-          "offline_grace": "Potvrdit výpadek po (sekundy)"
+          "offline_grace": "Potvrdit výpadek po (sekundy)",
+          "dashboard": "Přidat nástěnku do postranního panelu"
+        },
+        "data_description": {
+          "dashboard": "Hotový přehled výpadků, všech zařízení a výjimek. Můžete si ji upravit nebo později vypnout v nastavení integrace."
         }
       }
     },
-    "abort": {"already_configured": "Stačí jeden monitor dostupnosti."}
+    "error": {
+      "dashboard_exists": "Nástěnka s adresou /device-availability už existuje. Nejdřív ji smažte nebo jí změňte adresu, případně nechte tuto volbu vypnutou."
+    },
+    "abort": {
+      "already_configured": "Stačí jeden monitor dostupnosti."
+    }
   },
   "options": {
     "step": {
@@ -20,13 +29,28 @@
         "description": "Štítek přiřaďte zařízením, která jsou vypnutá schválně. Změna nastavení znovu načte monitor a spustí pětiminutové ustálení stavů.",
         "data": {
           "ignore_label": "Štítek pro výjimky",
-          "offline_grace": "Potvrdit výpadek po (sekundy)"
+          "offline_grace": "Potvrdit výpadek po (sekundy)",
+          "dashboard": "Přidat nástěnku do postranního panelu"
+        },
+        "data_description": {
+          "dashboard": "Hotový přehled výpadků, všech zařízení a výjimek. Můžete si ji upravit nebo později vypnout v nastavení integrace."
         }
       }
+    },
+    "error": {
+      "dashboard_exists": "Nástěnka s adresou /device-availability už existuje. Nejdřív ji smažte nebo jí změňte adresu, případně nechte tuto volbu vypnutou."
     }
   },
   "entity": {
-    "sensor": {"offline_count": {"name": "Offline zařízení"}},
-    "switch": {"notifications": {"name": "Upozornění na dostupnost"}}
+    "sensor": {
+      "offline_count": {
+        "name": "Offline zařízení"
+      }
+    },
+    "switch": {
+      "notifications": {
+        "name": "Upozornění na dostupnost"
+      }
+    }
   }
 }

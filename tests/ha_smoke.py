@@ -12,6 +12,7 @@ import tempfile
 from homeassistant.bootstrap import async_from_config_dict
 from homeassistant.core import HomeAssistant
 from homeassistant import loader
+from homeassistant.components import frontend
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.template import Template
 from homeassistant.util.yaml import load_yaml
@@ -26,6 +27,7 @@ async def smoke(config_dir):
                               "longitude": 0, "elevation": 0, "unit_system": "metric",
                               "time_zone": "UTC"},
             "logger": {"default": "warning"},
+            "lovelace": {},
         }, hass)
         assert configured is hass
         await hass.async_start()
@@ -35,13 +37,29 @@ async def smoke(config_dir):
         assert result["type"] == "create_entry", result
         await hass.async_block_till_done()
         entry = result["result"]
-        assert hass.states.get("sensor.offline_devices") is not None
+        sensor_state = hass.states.get("sensor.offline_devices")
+        assert sensor_state is not None
+        assert "devices" in sensor_state.attributes
+        assert "devices" in sensor_state.state_info["unrecorded_attributes"]
         assert hass.states.get("switch.offline_devices_notifications").state == "off"
-        dashboard = load_yaml(str(Path(__file__).resolve().parents[1] / "dashboards/device-availability.yaml"))
+        assert entry.data["dashboard"] is True  # Offered and enabled on a new installation.
+        dashboards = hass.data["lovelace"].dashboards
+        shown = dashboards["device-availability"]
+        dashboard = await shown.async_load(False)
+        shipped = Path(__file__).resolve().parents[1] / "custom_components/offline_devices/dashboards/en.yaml"
+        assert dashboard == load_yaml(str(shipped))
+        assert await shown.async_json(False)
+        assert frontend.async_panel_exists(hass, "device-availability")
         for view in dashboard["views"]:
             for card in view["cards"]:
                 if card["type"] == "markdown":
-                    assert str(Template(card["content"], hass).async_render()).strip()
+                    rendered = str(Template(card["content"], hass).async_render()).strip()
+                    assert rendered or card.get("show_empty") is False
+        # A saved change survives a reload; turning the option off hides the dashboard.
+        await shown.async_save({"views": [{"title": "Mine"}]})
+        assert await hass.config_entries.async_reload(entry.entry_id)
+        await hass.async_block_till_done()
+        assert (await dashboards["device-availability"].async_load(False))["views"][0]["title"] == "Mine"
         coordinator = entry.runtime_data
         coordinator.monitor.startup_until = 0
         coordinator.monitor.grace = 0  # Timing boundaries have separate unit tests.
@@ -103,10 +121,12 @@ async def smoke(config_dir):
         options = await hass.config_entries.options.async_init(entry.entry_id)
         assert options["type"] == "form", options
         options = await hass.config_entries.options.async_configure(options["flow_id"], {
-            "ignore_label": entry.runtime_data.ignore_label, "offline_grace": 90})
+            "ignore_label": entry.runtime_data.ignore_label, "offline_grace": 90, "dashboard": False})
         assert options["type"] == "create_entry", options
         await hass.async_block_till_done()
         assert entry.runtime_data.monitor.grace == 90
+        assert "device-availability" not in dashboards
+        assert not frontend.async_panel_exists(hass, "device-availability")
         unsubscribe()
         assert await hass.config_entries.async_unload(entry.entry_id)
         print("PASS: actual HA setup, registry scan, notification switch/events, exclusions, rename, reload, options and unload")

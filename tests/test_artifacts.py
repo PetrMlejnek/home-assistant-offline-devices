@@ -52,15 +52,19 @@ class ArtifactTests(unittest.TestCase):
             "condition": "state", "entity_id": {"input": "notification_switch"}, "state": "on"})
 
     def test_dashboard_templates_render_offline_unknown_and_empty_states(self):
-        dashboard = yaml.safe_load((ROOT / "dashboards/device-availability.yaml").read_text(encoding="utf-8"))
+        dashboards = [yaml.safe_load((COMPONENT / f"dashboards/{language}.yaml").read_text(encoding="utf-8"))
+                      for language in ("en", "cs")]
+        self.assertEqual(*([(view["path"], [card["type"] for card in view["cards"]]) for view in dashboard["views"]]
+                           for dashboard in dashboards))
         env = Environment(undefined=StrictUndefined)
         env.filters["timestamp_custom"] = lambda value, fmt, local: datetime.fromtimestamp(value, timezone.utc).strftime(fmt)
         now = datetime(2026, 1, 1, tzinfo=timezone.utc)
         for status in ("online", "offline", "pending", "unknown", "blocked", "excluded", None):
             rows = [] if status is None else [{"name": "Synthetic socket", "area": "Test room",
-                                              "integrations": "mqtt", "status": status, "since": 100}]
+                                              "integrations": "mqtt", "group": "zigbee", "id": "synthetic",
+                                              "status": status, "since": 100}]
             attrs = {"devices": rows, "monitored": 1, "excluded": 0, "warming_up": False,
-                     "label_missing": False, "ignore_label": "test_label"}
+                     "label_missing": False, "ignore_label": "test_label", "offline_grace": 300}
             state = SimpleNamespace(state="0" if status else "unavailable", attributes=attrs, last_reported=now)
 
             class States:
@@ -71,13 +75,15 @@ class ArtifactTests(unittest.TestCase):
 
             context = {"states": States(), "state_attr": lambda entity, attr: attrs.get(attr),
                        "label_name": lambda label: "Test exclusion label", "now": lambda: now,
-                       "as_timestamp": lambda value: value.timestamp()}
-            for view in dashboard["views"]:
+                       "as_timestamp": lambda value: value.timestamp(),
+                       "expand": lambda entity: [state], "is_number": lambda value: value.isdigit(),
+                       "is_state": lambda entity, value: False}
+            for view in (view for dashboard in dashboards for view in dashboard["views"]):
                 for card in view["cards"]:
                     if card["type"] == "markdown":
-                        with self.subTest(status=status, card=card["title"]):
+                        with self.subTest(status=status, view=view["title"]):
                             rendered = env.from_string(card["content"]).render(context)
-                            self.assertTrue(rendered.strip())
+                            self.assertTrue(rendered.strip() or card.get("show_empty") is False)
 
 
 if __name__ == "__main__":

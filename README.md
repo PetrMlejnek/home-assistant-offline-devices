@@ -4,7 +4,7 @@
 
 Find offline devices across your Home Assistant home, keep a dashboard up to date automatically, and receive optional notifications when availability changes.
 
-[Český návod](README.cs.md) · [Notification blueprint](blueprints/availability_notifications.yaml) · [Dashboard](dashboards/device-availability.yaml)
+[Český návod](README.cs.md) · [Notification blueprint](blueprints/availability_notifications.yaml) · [Dashboard](custom_components/offline_devices/dashboards/en.yaml)
 
 **0.1.0 beta · targets Home Assistant 2026.11+ · custom integration · local processing**
 
@@ -13,7 +13,7 @@ This integration reads the availability your existing integrations report. It co
 ## What you get
 
 - One row per monitored device registry entry, even when the device has many entities.
-- A native dashboard showing confirmed outages, uncertain states, all devices and exceptions.
+- A ready-made dashboard in the sidebar, added during setup, showing confirmed outages, uncertain states, all devices and exceptions.
 - Exclusions managed through a Home Assistant label, including intentionally switched-off devices.
 - One persistent switch controlling availability notifications for all monitored integrations.
 - One notification event for changes in the same scan, without repeating an ongoing incident every minute.
@@ -32,7 +32,7 @@ This project is **not yet included in the default catalog**. Searching for it wi
 2. Download the integration. For a beta release, enable prerelease versions if your client requires it.
 3. Restart Home Assistant.
 4. Go to **Settings → Devices & services → Add integration**, then search for **Online / Offline Devices**.
-5. Choose an existing exclusion label, or leave it blank to create **Do not monitor availability**. Set the outage confirmation time in seconds.
+5. Choose an existing exclusion label, or leave it blank to create **Do not monitor availability**. Set the outage confirmation time in seconds. Keep **Add the dashboard to the sidebar** on to get the ready-made overview.
 
 The first version has unit tests for the availability rules and artifact checks. Compatibility with every integration or hardware combination has not been established. Validate the inventory in your home before turning notifications on.
 
@@ -40,13 +40,15 @@ The first version has unit tests for the availability rules and artifact checks.
 
 Copy `custom_components/offline_devices` into your Home Assistant `config/custom_components` directory, restart, and follow steps 4–5 above. Do not copy private configuration files into this repository.
 
-## Add the dashboard
+## Dashboard
 
-1. Create a new empty dashboard under **Settings → Dashboards**. Use URL path `device-availability`.
-2. Open it, enter edit mode, and open the **Raw configuration editor**. Replace its configuration with [dashboards/device-availability.yaml](dashboards/device-availability.yaml).
-3. Confirm that `sensor.offline_devices` and `switch.offline_devices_notifications` exist. If Home Assistant appended a suffix due to a name collision, or you rename these two entities, update their references in the dashboard.
+New installations offer **Add the dashboard to the sidebar** during setup, switched on. If you installed an earlier version, turn it on in the integration's options. The dashboard appears at `/device-availability` in Czech when Home Assistant runs in Czech, otherwise in English.
 
-The dashboard and optional blueprint are installed separately from the integration. Updating the integration through Marketplace does not overwrite your dashboard or automation. Names of your household devices can be changed freely; their registry IDs are used internally.
+- **Edit it like any other dashboard.** Until you save a change, updates of the integration also improve the dashboard. After that your version is kept. To return to the supplied one, clear the **Raw configuration editor** and save.
+- **Turn it off in the integration's options**, not under **Settings → Dashboards**, which cannot delete or rename a dashboard that belongs to an integration. Your changes are kept for when you turn it on again.
+- **An existing dashboard at `/device-availability` is never replaced.** Setup tells you about it. If you created it by hand from an earlier version of this guide, delete it and then turn the option on.
+
+The entity references follow `sensor.offline_devices` and `switch.offline_devices_notifications` even if you rename them; reload the integration after renaming. The optional blueprint is still installed separately. Names of your household devices can be changed freely; their registry IDs are used internally.
 
 ## Manage exceptions
 
@@ -66,7 +68,7 @@ Notifications start **off** and the switch restores its previous setting after r
 2. Create **one** automation from the blueprint.
 3. In **Notification actions**, choose your mobile notification action. Set the title to `{{ notification_title }}` and the message to `{{ notification_message }}`. You can customize the language or use the device lists in your own template.
 4. Check the selected notifications switch and set the dashboard path if you used a different URL.
-5. Turn on **Mobile notifications** on the dashboard.
+5. Turn on **Mobile notifications** on the dashboard's **Settings** tab.
 
 Example notification action (replace the placeholder service with your actual mobile app action):
 
@@ -80,7 +82,7 @@ data:
     clickAction: "{{ dashboard_path }}"
 ```
 
-Available variables: `notification_title`, `notification_message`, `offline_devices`, `recovered_devices`, and `dashboard_path`. Each device row contains `id`, `name`, `area`, `integrations`, `status`, `since`, and `incident`.
+Available variables: `notification_title`, `notification_message`, `offline_devices`, `recovered_devices`, and `dashboard_path`. Each device row contains `id`, `name`, `area`, `integrations`, `group`, `status`, `since`, and `incident`.
 
 Changes in the same scan produce one summary. Confirmed offline incidents and later recoveries are reported once per observed transition. Unknown and bridge-blocked periods do not split an incident. Renaming, removing or excluding a device does not generate a message. First discovery is silent; startup-pending devices can produce a new outage after the settling period.
 
@@ -106,13 +108,13 @@ Explicit `binary_sensor` connectivity states take precedence over other values. 
 - One physical product can have multiple device registry entries. These remain separate; unrelated devices behind a gateway are not merged.
 - A minute polling interval adds up to about one minute to the configured confirmation delay. A complete Home Assistant/server/network failure cannot be reported by this integration running inside that same server.
 - Incident state is stored locally in Home Assistant's `.storage` directory, with a short delayed save and normal shutdown persistence. An abrupt crash before persistence, removal/reinstallation or lost storage can lose incident history. Notification delivery is not an exactly-once transport guarantee.
-- The sensor has a device-list attribute. Very large installations should assess recorder/database growth and template rendering performance. No device inventory is sent by the integration to GitHub or a third party. Your chosen notification action determines where alert contents go.
+- The sensor has a device-list attribute. It is not written to the recorder database, which rejects attributes over 16 KB, so the device list has no history. Very large installations should assess template rendering performance. No device inventory is sent by the integration to GitHub or a third party. Your chosen notification action determines where alert contents go.
 
 ## Update or remove
 
 Update the custom integration in Marketplace/HACS and restart. Existing labels, device label assignments and the notification switch are preserved. To change options, use the integration's configuration menu; this reloads the monitor with a settling period.
 
-To remove it, delete the integration entry, remove its dashboard/notification automation if no longer wanted, and uninstall its files through Marketplace/HACS. The shared label and assignments are intentionally left intact. Local incident storage is also retained; see [maintenance notes](docs/MAINTENANCE.md) if you need to remove it.
+To remove it, delete the integration entry, remove its notification automation if no longer wanted, and uninstall its files through Marketplace/HACS. The shared label and assignments are intentionally left intact. Local incident storage is also retained; see [maintenance notes](docs/MAINTENANCE.md) if you need to remove it.
 
 ## Development and distribution
 

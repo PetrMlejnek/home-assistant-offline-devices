@@ -23,8 +23,23 @@ class Device:
     integrations: tuple[str, ...] = ()
     readings: tuple[Reading, ...] = ()
     parent: str | None = None
+    group: str = "other"
     bridge: bool = False
     excluded: bool = False
+
+
+def device_group(integrations, connections, bridge: bool, behind_bridge: bool) -> str:
+    """Sort devices into the dashboard's sections by how they are connected."""
+    if bridge:
+        return "infrastructure"
+    if behind_bridge or "zha" in integrations or "zigbee" in connections:
+        return "zigbee"
+    # Wi-Fi devices may list Bluetooth as a second radio; those stay in other.
+    if {"bluetooth", "xiaomi_ble"} & set(integrations) or (
+        "bluetooth" in connections and "mac" not in connections
+    ):
+        return "bluetooth"
+    return "other"
 
 
 def classify(device: Device, now: float, grace: int) -> tuple[str, float]:
@@ -94,7 +109,7 @@ class Monitor:
                 incident = False
             rows.append({
                 "id": device.id, "name": device.name, "area": device.area,
-                "integrations": ", ".join(device.integrations),
+                "integrations": ", ".join(device.integrations), "group": device.group,
                 "status": status, "since": since, "incident": incident,
             })
         rows.sort(key=lambda row: (row["name"].casefold(), row["id"]))

@@ -10,16 +10,21 @@ Before a stable release, verify on a disposable Home Assistant 2026.11+ instance
 
 - UI setup, duplicate setup prevention, options reload and unload.
 - Exclusion label creation, reuse, rename, removal and entity-level exclusions.
-- Sensor/switch IDs, restore after restart, monitor freshness and dashboard rendering.
+- Sensor/switch IDs, restore after restart and monitor freshness.
+- The included dashboard: all four tabs in both languages, editing, returning to the supplied version, turning it off, and setup when `/device-availability` is already used.
 - An observed outage/recovery with a test notification action; switch off suppresses events.
 - Two Zigbee2MQTT bridges with independent parent links.
 - Existing automations do not overlap with the new blueprint.
 
 Do not install an untested custom integration into a live household merely to obtain a screenshot. Use synthetic data for public examples and issue reports.
 
+## Included dashboard
+
+`dashboard.py` uses the `LovelaceStorage` class and the `LOVELACE_DATA` registry of Home Assistant's `lovelace` integration. They are not a documented public API, so check them when raising the supported Home Assistant version; `tests/ha_smoke.py` covers adding, editing and removing the dashboard. Keep `dashboards/en.yaml` and `dashboards/cs.yaml` structurally identical.
+
 ## Local storage
 
-One Home Assistant storage key, `offline_devices.<config-entry-id>`, holds the last inventory and switch state. Removing the integration intentionally leaves it available for recovery, along with the user-managed exclusion label. To erase that storage after uninstalling, stop Home Assistant and remove only its exact matching file from `.storage`; keep a backup and never delete the directory. Reinstalling normally creates a new config entry and does not recover a removed entry's history.
+One Home Assistant storage key, `offline_devices.<config-entry-id>`, holds the last inventory and switch state. `lovelace.offline_devices` exists only after the user edits the included dashboard. Removing the integration intentionally leaves it available for recovery, along with the user-managed exclusion label. To erase that storage after uninstalling, stop Home Assistant and remove only its exact matching file from `.storage`; keep a backup and never delete the directory. Reinstalling normally creates a new config entry and does not recover a removed entry's history.
 
 ## Publishing
 
