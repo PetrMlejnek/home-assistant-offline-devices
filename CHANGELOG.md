@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.1
+
+First regular release. It includes everything from the two betas below.
 
 - Diagnostic and configuration entities no longer mask an unavailable device: they do not count once all its other operational entities are unavailable. Outages hidden until now are reported once after the update.
 

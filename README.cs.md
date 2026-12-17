@@ -6,7 +6,7 @@ Automatický přehled offline zařízení v domácnosti, dashboard a volitelná 
 
 [English documentation](README.md) · [Blueprint upozornění](blueprints/availability_notifications.yaml) · [Nástěnka](custom_components/offline_devices/dashboards/cs.yaml)
 
-**Verze 0.1.0 beta · určeno pro Home Assistant 2026.11+ · vlastní integrace · místní zpracování**
+**Home Assistant 2026.11+ · vlastní integrace · místní zpracování**
 
 Integrace sleduje dostupnost, kterou do Home Assistanta hlásí vaše existující integrace. Zahrnuje Wi-Fi, Zigbee, Bluetooth i další registrovaná zařízení. Nové a odebrané prvky, názvy i oblasti se promítnou automaticky přibližně do minuty. Seznam identifikátorů není potřeba ručně udržovat.
 
@@ -27,12 +27,12 @@ Nástěnka používá standardní karty. Integrace nepotřebuje účet v cloudu,
 Projekt **zatím není zařazený do výchozího katalogu**. Ve vyhledávání se objeví teprve po schválení. Od Home Assistanta 2026.11 je původní HACS součástí **Nastavení → Marketplace**. [Oficiální dokumentace](https://www.home-assistant.io/integrations/marketplace)
 
 1. V **Nastavení → Marketplace** zvolte **Add from link / Přidat z odkazu** a vložte `https://github.com/PetrMlejnek/home-assistant-offline-devices`. Pokud se rozhraní zeptá na typ, zvolte **Integration**. Vlastní repozitáře vyžadují propojení Marketplace s GitHubem. Ve starším HACS bývá tato možnost v nabídce se třemi tečkami.
-2. Stáhněte integraci. Pro beta vydání případně povolte předběžné verze.
+2. Stáhněte integraci.
 3. Restartujte Home Assistant.
 4. Otevřete **Nastavení → Zařízení a služby → Přidat integraci** a vyhledejte **Online / Offline Devices**.
 5. Vyberte existující štítek výjimek, například **Nehlídat dostupnost**. Pokud pole necháte prázdné, vznikne štítek **Do not monitor availability**. Nastavte dobu potvrzení výpadku v sekundách. Volbu **Přidat nástěnku do postranního panelu** nechte zapnutou, pokud chcete hotový přehled.
 
-První verze má automatické testy pravidel a dodaných souborů; není ověřena na všech integracích a kombinacích zařízení. Před zapnutím upozornění si projděte seznam ve své domácnosti.
+Jde o ranou verzi. Pravidla dostupnosti a dodané soubory mají automatické testy včetně spuštění ve skutečném Home Assistantu. Se všemi integracemi a kombinacemi zařízení ale ověřená není. Před zapnutím upozornění si projděte seznam ve své domácnosti.
 
 Při ruční instalaci zkopírujte složku `custom_components/offline_devices` do `config/custom_components`, restartujte Home Assistant a pokračujte bodem 4.
 

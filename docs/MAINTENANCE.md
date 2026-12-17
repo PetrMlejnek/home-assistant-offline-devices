@@ -6,7 +6,7 @@ The availability rules originated in a working household YAML setup. This reposi
 
 Local unit tests exercise synthetic availability transitions and shipped artifacts. Registry adapters use Home Assistant APIs; changes to those APIs require runtime validation. hassfest checks metadata, not real hardware behavior.
 
-Before a stable release, verify on a disposable Home Assistant 2026.11+ instance:
+Before releasing 1.0.0, verify on a disposable Home Assistant 2026.11+ instance:
 
 - UI setup, duplicate setup prevention, options reload and unload.
 - Exclusion label creation, reuse, rename, removal and entity-level exclusions.
@@ -30,7 +30,7 @@ One Home Assistant storage key, `offline_devices.<config-entry-id>`, holds the l
 
 1. Run tests and review the exact tracked files for household data and secrets.
 2. Run the hassfest workflow and review results.
-3. Keep the first release marked **prerelease**; record untested runtime steps.
+3. Use plain version numbers without a beta suffix: 0.1.x for fixes, 0.x.0 for new features, and 1.0.0 once the checks above have passed. Record untested runtime steps in the release notes.
 4. Verify installation as a Marketplace/HACS custom repository on a test instance.
 5. Provide branding through the supported Home Assistant brands process and run the full HACS repository validation.
 6. When the requirements are met, propose the repository to `hacs/default` using its contribution rules. Catalog acceptance is up to its maintainers.

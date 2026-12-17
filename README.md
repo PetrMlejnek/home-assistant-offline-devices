@@ -6,7 +6,7 @@ Find offline devices across your Home Assistant home, keep a dashboard up to dat
 
 [Český návod](README.cs.md) · [Notification blueprint](blueprints/availability_notifications.yaml) · [Dashboard](custom_components/offline_devices/dashboards/en.yaml)
 
-**0.1.0 beta · targets Home Assistant 2026.11+ · custom integration · local processing**
+**Home Assistant 2026.11+ · custom integration · local processing**
 
 This integration reads the availability your existing integrations report. It covers Wi-Fi, Zigbee, Bluetooth and other devices registered in Home Assistant, without maintaining a list of entity IDs. Device names, areas, additions and removals update automatically within about a minute.
 
@@ -29,12 +29,12 @@ The supplied dashboard uses standard cards. No custom frontend cards, cloud acco
 This project is **not yet included in the default catalog**. Searching for it will not find it until a catalog submission has been accepted. Home Assistant 2026.11 includes the former HACS experience in **Settings → Marketplace**. See the [official Marketplace guide](https://www.home-assistant.io/integrations/marketplace).
 
 1. In **Settings → Marketplace**, select **Add from link** and enter `https://github.com/PetrMlejnek/home-assistant-offline-devices`. Select **Integration** if asked for the type. Marketplace requires a GitHub connection for custom repositories. In older HACS installations the custom repository menu is under the three-dot menu.
-2. Download the integration. For a beta release, enable prerelease versions if your client requires it.
+2. Download the integration.
 3. Restart Home Assistant.
 4. Go to **Settings → Devices & services → Add integration**, then search for **Online / Offline Devices**.
 5. Choose an existing exclusion label, or leave it blank to create **Do not monitor availability**. Set the outage confirmation time in seconds. Keep **Add the dashboard to the sidebar** on to get the ready-made overview.
 
-The first version has unit tests for the availability rules and artifact checks. Compatibility with every integration or hardware combination has not been established. Validate the inventory in your home before turning notifications on.
+This is an early release. The availability rules and supplied files have automated tests, including setup in a real Home Assistant instance. Compatibility with every integration or hardware combination has not been established. Validate the inventory in your home before turning notifications on.
 
 ### Manual installation
 
